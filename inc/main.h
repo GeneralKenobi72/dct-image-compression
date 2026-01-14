@@ -1,0 +1,18 @@
+#ifndef MAIN_H
+#define MAIN_H
+
+#ifndef uint8_t
+typedef unsigned char uint8_t;
+#endif
+
+#ifndef uint16_t
+typedef unsigned short uint16_t;
+#endif
+
+
+#include "bmp_handler.h"
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+#endif
