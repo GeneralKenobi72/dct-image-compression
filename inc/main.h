@@ -9,7 +9,6 @@ typedef unsigned char uint8_t;
 typedef unsigned short uint16_t;
 #endif
 
-
 #include "bmp_handler.h"
 #include <stdio.h>
 #include <stdint.h>
