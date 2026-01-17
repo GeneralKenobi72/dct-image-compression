@@ -39,6 +39,6 @@ typedef struct pixel {
 
 /* User has to free returned data */
 uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height);
-void store_image(const char* filename, uint8_t* img_data);
+uint8_t* flip_greyscale(uint8_t* greyscale, int widht, int height);
 
 #endif

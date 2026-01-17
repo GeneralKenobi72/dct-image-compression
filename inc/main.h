@@ -10,6 +10,8 @@ typedef unsigned short uint16_t;
 #endif
 
 #include "bmp_handler.h"
+#include "jpeg_handler.h"
+#include "jpeg_compression.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
