@@ -31,14 +31,24 @@ typedef struct bmp_dib_header {
 
 #pragma pack(pop)
 
-typedef struct pixel {
-	uint16_t red;
-	uint16_t green;
-	uint16_t blue;
-} pixel;
+/* Byte Reader Helper
+ * This structure keeps track of the 32-bit words we read from the file
+ */
+typedef struct {
+    FILE *f;
+    uint32_t current_word; // The current 32-bit chunk
+    int bytes_left_in_word; // How many bytes are left in this chunk (0-4)
+    int file_ended;
+} byte_stream;
 
-/* User has to free returned data */
+void init_byte_stream(byte_stream *bs, FILE *f);
+
+/* Get exactly one byte (0-255)
+ * Automatically reads a new 32-bit word from file when needed
+ */
+int get_next_byte(byte_stream *bs);
+
+/* Returned data has to be freed */
 uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height);
-uint8_t* flip_greyscale(uint8_t* greyscale, int widht, int height);
 
 #endif

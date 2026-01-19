@@ -4,9 +4,9 @@
 void process_image(const char* filename);
 
 int main(int argc, char* argv[]) {
-	process_image("data/landscape.bmp");
-	process_image("data/nature.bmp");
-	process_image("data/cat.bmp");
+	process_image("../assets/landscape.bmp");
+	process_image("../assets/nature.bmp");
+	process_image("../assets/cat.bmp");
 }
 
 void process_image(const char* filename) {
@@ -26,29 +26,42 @@ void process_image(const char* filename) {
 	printf("%d %d\n", blocks_num_y, blocks_num_x);
 
 	size_t size = 0;
-	size_t block_offsets[blocks_num_x*blocks_num_y];
 
-	int16_t* compressed_stream = process_all_blocks(blocks, blocks_num_x, blocks_num_y, &size, block_offsets);
+	int16_t* compressed_stream = process_all_blocks(blocks, blocks_num_x, blocks_num_y, &size);
 	free(blocks);
 
-	bitstream *encoded = huffman_encode_rle_pairs(compressed_stream, block_offsets, size);
+	bitstream *encoded = huffman_encode_rle_pairs(compressed_stream, size);
 	free(compressed_stream);
 
 	char new_jpeg[100];
-	int i;
-	for(i=0;filename[i] != '\0';i++) {
+	int i = 0;
+	int slashes = 2;
+	while(slashes) {
+		if(filename[i] == '/')
+			slashes--;
+		i++;
+	}
+	int j=0;
+	for(;filename[i] != '\0';i++) {
 		if(filename[i] != '.')
-			new_jpeg[i] = filename[i];
+			new_jpeg[j++] = filename[i];
 		else break;
 	}
-	new_jpeg[i++] = '.';
-	new_jpeg[i++] = 'j';
-	new_jpeg[i++] = 'p';
-	new_jpeg[i++] = 'e';
-	new_jpeg[i++] = 'g';
-	new_jpeg[i] = '\0';
+	new_jpeg[j++] = '.';
+	new_jpeg[j++] = 'j';
+	new_jpeg[j++] = 'p';
+	new_jpeg[j++] = 'e';
+	new_jpeg[j++] = 'g';
+	char output[100] = "output/";
 
-    write_jpeg(new_jpeg, width, height, encoded->data, encoded->byte_pos);
+	strcat(output, new_jpeg);
+	strcat(output, "\0");
+
+	printf("%s\n", new_jpeg);
+
+    write_jpeg(output, width, height, encoded->data, encoded->byte_pos);
+
+	memset(new_jpeg, 0, 100);
 
 	bitstream_destroy(encoded);
 }

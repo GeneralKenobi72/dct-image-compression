@@ -66,9 +66,6 @@ block_8x8** get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, i
 	*blocks_num_x = (width + 7) / 8;   // 78 columns
     *blocks_num_y = (height + 7) / 8;  // 78 rows
 	
-	int padded_width = ((*blocks_num_x) * 8);
-	int padded_height = ((*blocks_num_y) * 8);
-
     block_8x8** blocks = (block_8x8**)malloc(*blocks_num_y * sizeof(block_8x8*));
     for(int i = 0; i < *blocks_num_y; i++) {
         blocks[i] = (block_8x8*)malloc(*blocks_num_x * sizeof(block_8x8));
@@ -198,7 +195,7 @@ int16_t* dc_ac_coding(int16_t* input, int16_t* prev_dc, int* coded_size) {
     return output;
 }
 
-void process_block(block_8x8* block, int16_t** output, int16_t* prev_dc, int16_t* new_dc, int* coded_size) {
+void process_block(block_8x8* block, int16_t** output, int16_t* prev_dc, int* coded_size) {
     float dct_out[8][8];
     dct_on_block(block->data, dct_out);
 
@@ -227,27 +224,18 @@ void process_block(block_8x8* block, int16_t** output, int16_t* prev_dc, int16_t
     *output = dc_ac_coding(zigzag_out, prev_dc, coded_size);
 }
 
-int16_t* process_all_blocks(block_8x8** blocks, int blocks_num_x, int blocks_num_y, size_t* size, size_t* block_offsets) {
-
-	printf("blocks: %dx%d", blocks_num_x, blocks_num_y);
-	fflush(stdout);
+int16_t* process_all_blocks(block_8x8** blocks, int blocks_num_x, int blocks_num_y, size_t* size) {
 	size_t num_blocks = (size_t)blocks_num_x * blocks_num_y;
     int16_t* compressed_stream = malloc(num_blocks * 64 * sizeof(int16_t));
     uint32_t stream_pos = 0;
     int16_t prev_dc = 0;
-    int16_t new_dc = 0;
-
-	int block_idx;
 
     for (int row = 0; row < blocks_num_y; row++) {
         for (int col = 0; col < blocks_num_x; col++) {
-            block_idx = row * blocks_num_x + col;
-            block_offsets[block_idx] = stream_pos;
-
             int16_t* block_out = (int16_t*)malloc(64 * sizeof(int16_t));
             int coded_size = 0;
 
-            process_block(&blocks[row][col], &block_out, &prev_dc, &new_dc, &coded_size);
+            process_block(&blocks[row][col], &block_out, &prev_dc, &coded_size);
 
             for (int i = 0; i < coded_size; i++) {
                 compressed_stream[stream_pos++] = block_out[i];
@@ -379,7 +367,7 @@ uint16_t get_amplitude(int16_t value, uint8_t category) {
     }
 }
 
-bitstream* huffman_encode_rle_pairs(int16_t *rle_stream, size_t* blocks_offsets, size_t stream_length) {
+bitstream* huffman_encode_rle_pairs(int16_t *rle_stream, size_t stream_length) {
     huffman_code dc_table[256];
     huffman_code ac_table[256];
 

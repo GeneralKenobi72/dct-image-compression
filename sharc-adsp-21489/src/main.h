@@ -1,0 +1,27 @@
+#ifndef MAIN_H
+#define MAIN_H
+
+#ifndef uint8_t
+typedef unsigned char uint8_t;
+#endif
+
+#ifndef uint16_t
+typedef unsigned short uint16_t;
+#endif
+
+#ifndef int8_t
+typedef char int8_t;
+#endif
+
+#ifndef int16_t
+typedef short int16_t;
+#endif
+
+#include "bmp_handler.h"
+#include "jpeg_handler.h"
+#include "jpeg_compression.h"
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+#endif
