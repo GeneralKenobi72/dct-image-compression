@@ -22,6 +22,21 @@ uint8_t quantization_matrix_zigzag[64] = {
     121, 112, 100, 120, 92, 101, 103, 99
 };
 
+static float COS_TABLE[8][8] = {
+	{1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000},
+	{0.980785, 0.831470, 0.555570, 0.195090, -0.195090, -0.555570, -0.831470, -0.980785},
+	{0.923880, 0.382683, -0.382684, -0.923880, -0.923880, -0.382683, 0.382684, 0.923880},
+	{0.831470, -0.195090, -0.980785, -0.555570, 0.555570, 0.980785, 0.195090, -0.831470},
+	{0.707107, -0.707107, -0.707107, 0.707107, 0.707107, -0.707107, -0.707107, 0.707107},
+	{0.555570, -0.980785, 0.195090, 0.831469, -0.831470, -0.195090, 0.980785, -0.555571},
+	{0.382683, -0.923880, 0.923880, -0.382684, -0.382683, 0.923879, -0.923880, 0.382684},
+	{0.195090, -0.555570, 0.831469, -0.980785, 0.980785, -0.831470, 0.555571, -0.195092}
+};
+
+const float alpha[8] = {
+		0.7071068f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f
+};
+
 /* DC Luminance: Number of codes for each bit length (1-16 bits) */
 const uint8_t std_dc_lum_bits[16] = {
     0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0
@@ -61,8 +76,10 @@ const uint8_t std_ac_lum_val[162] = {
     0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
     0xf9, 0xfa
 };
-
+int total_blk_loading = 0;
 block_8x8** get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, int width, int height) {
+	cycle_t start, end;
+	START_CYCLE_COUNT(start);
 	*blocks_num_x = (width + 7) / 8;   // 78 columns
     *blocks_num_y = (height + 7) / 8;  // 78 rows
 	
@@ -78,6 +95,7 @@ block_8x8** get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, i
         for (int col = 0; col < *blocks_num_x; col++) {
             block_8x8* block = &blocks[row][col];
             for(int y = 0; y < 8; y++) {
+
                 for(int x = 0; x < 8; x++) {
                     int img_x = col * 8 + x;
                     int img_y = row * 8 + y;
@@ -91,6 +109,8 @@ block_8x8** get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, i
             }
         }
     }
+    STOP_CYCLE_COUNT(end, start);
+    total_blk_loading += end;
     return blocks;
 }
 
@@ -104,38 +124,51 @@ int8_t* center_greyscale(uint8_t* greyscale, int data_size) {
 
 	return centered_greyscale;
 }
-
+int total_dct = 0;
 void dct_on_block(int8_t input[8][8], float output[8][8]) {
-	static float COS_TABLE[8][8];
 
-	for (int u = 0; u < 8; u++) {
-    	for (int x = 0; x < 8; x++) {
-        	COS_TABLE[u][x] = cosf((2.0f * x + 1.0f) * u * M_PI / 16.0f);
-    	}
+	cycle_t start, end;
+	START_CYCLE_COUNT(start);
+
+	float temp[8][8];
+
+	for (int y = 0; y < 8; y++) {
+	    for (int u = 0; u < 8; u++) {
+	        float sum = 0.0f;
+
+	        #pragma loop_count(8)
+	        for (int x = 0; x < 8; x++) {
+	            sum += input[y][x] * COS_TABLE[u][x];
+	        }
+//	        sum += input[y][0] * COS_TABLE[u][0] + input[y][1] * COS_TABLE[u][1] + input[y][2] * COS_TABLE[u][2] +
+//	        		input[y][3] * COS_TABLE[u][3] + input[y][4] * COS_TABLE[u][4] + input[y][5] * COS_TABLE[u][5] +
+//					input[y][6] * COS_TABLE[u][6] + input[y][7] * COS_TABLE[u][7];
+
+	        temp[u][y] = sum;
+	    }
 	}
 
-    const float alpha[8] = {
-        1.0f / sqrtf(2.0f),
-        1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f
-    };
+	for (int u = 0; u < 8; u++) {
+	    float au = alpha[u];
 
-    for (int u = 0; u < 8; u++) {
-        for (int v = 0; v < 8; v++) {
-            float sum = 0.0f;
+	    for (int v = 0; v < 8; v++) {
+	        float sum = 0.0f;
+	        float av = alpha[v];
 
-            for (int x = 0; x < 8; x++) {
-                float cos_ux = COS_TABLE[u][x];
+	        #pragma loop_count(8)
+	        for (int y = 0; y < 8; y++) {
+	            sum += temp[u][y] * COS_TABLE[v][y];
+	        }
+//	        sum += temp[u][0] * COS_TABLE[v][0] + temp[u][1] * COS_TABLE[v][1] + temp[u][2] * COS_TABLE[v][2] +
+//	        		temp[u][3] * COS_TABLE[v][3] + temp[u][4] * COS_TABLE[v][4] + temp[u][5] * COS_TABLE[v][5] +
+//					temp[u][6] * COS_TABLE[v][6] + temp[u][7] * COS_TABLE[v][7];
 
-                for (int y = 0; y < 8; y++) {
-                    float cos_vy = COS_TABLE[v][y];
+	        output[v][u] = 0.25f * au * av * sum;
+	    }
+	}
 
-                    sum += (float)input[y][x] * cos_ux * cos_vy;
-                }
-            }
-
-            output[v][u] = 0.25f * alpha[u] * alpha[v] * sum;
-        }
-    }
+    STOP_CYCLE_COUNT(end, start);
+    total_dct += end;
 }
 
 void quantize_block(float input[8][8], int16_t output[8][8]) {
@@ -182,7 +215,7 @@ int16_t* dc_ac_coding(int16_t* input, int16_t* prev_dc, int* coded_size) {
     int16_t run = 0;
 
     for(int i = 1; i < 64; i++) {
-        if(input[i] == 0)
+        if(expected_true(input[i] == 0))
             run++;
         else {
             temp_output[index++] = run;
@@ -258,6 +291,10 @@ int16_t* process_all_blocks(block_8x8** blocks, int blocks_num_x, int blocks_num
     }
 
     *size = stream_pos;
+    printf("Total DCT cycles: %d\n", total_dct);
+    printf("Total Block loading cycles: %d\n", total_blk_loading);
+    total_dct = 0;
+    total_blk_loading = 0;
     return compressed_stream;
 }
 

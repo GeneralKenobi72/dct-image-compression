@@ -22,6 +22,21 @@ uint8_t quantization_matrix_zigzag[64] = {
     121, 112, 100, 120, 92, 101, 103, 99
 };
 
+static float COS_TABLE[8][8] = {
+       {1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000},
+       {0.980785, 0.831470, 0.555570, 0.195090, -0.195090, -0.555570, -0.831470, -0.980785},
+       {0.923880, 0.382683, -0.382684, -0.923880, -0.923880, -0.382683, 0.382684, 0.923880},
+       {0.831470, -0.195090, -0.980785, -0.555570, 0.555570, 0.980785, 0.195090, -0.831470},
+       {0.707107, -0.707107, -0.707107, 0.707107, 0.707107, -0.707107, -0.707107, 0.707107},
+       {0.555570, -0.980785, 0.195090, 0.831469, -0.831470, -0.195090, 0.980785, -0.555571},
+       {0.382683, -0.923880, 0.923880, -0.382684, -0.382683, 0.923879, -0.923880, 0.382684},
+       {0.195090, -0.555570, 0.831469, -0.980785, 0.980785, -0.831470, 0.555571, -0.195092}
+};
+
+const float alpha[8] = {
+	0.7071068f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f
+};
+
 /* DC Luminance: Number of codes for each bit length (1-16 bits) */
 const uint8_t std_dc_lum_bits[16] = {
     0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0
@@ -103,36 +118,42 @@ int8_t* center_greyscale(uint8_t* greyscale, int data_size) {
 }
 
 void dct_on_block(int8_t input[8][8], float output[8][8]) {
-	static float COS_TABLE[8][8];
+	float temp[8][8];
 
-	for (int u = 0; u < 8; u++) {
-    	for (int x = 0; x < 8; x++) {
-        	COS_TABLE[u][x] = cosf((2.0f * x + 1.0f) * u * M_PI / 16.0f);
-    	}
+	for (int y = 0; y < 8; y++) {
+	    for (int u = 0; u < 8; u++) {
+	        float sum = 0.0f;
+
+	        #pragma loop_count(8)
+	        for (int x = 0; x < 8; x++) {
+	            sum += input[y][x] * COS_TABLE[u][x];
+	        }
+//	        sum += input[y][0] * COS_TABLE[u][0] + input[y][1] * COS_TABLE[u][1] + input[y][2] * COS_TABLE[u][2] +
+//	        		input[y][3] * COS_TABLE[u][3] + input[y][4] * COS_TABLE[u][4] + input[y][5] * COS_TABLE[u][5] +
+//					input[y][6] * COS_TABLE[u][6] + input[y][7] * COS_TABLE[u][7];
+
+	        temp[u][y] = sum;
+	    }
 	}
 
-    const float alpha[8] = {
-        1.0f / sqrtf(2.0f),
-        1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f
-    };
+	for (int u = 0; u < 8; u++) {
+	    float au = alpha[u];
 
-    for (int u = 0; u < 8; u++) {
-        for (int v = 0; v < 8; v++) {
-            float sum = 0.0f;
+	    for (int v = 0; v < 8; v++) {
+	        float sum = 0.0f;
+	        float av = alpha[v];
 
-            for (int x = 0; x < 8; x++) {
-                float cos_ux = COS_TABLE[u][x];
+	        #pragma loop_count(8)
+	        for (int y = 0; y < 8; y++) {
+	            sum += temp[u][y] * COS_TABLE[v][y];
+	        }
+//	        sum += temp[u][0] * COS_TABLE[v][0] + temp[u][1] * COS_TABLE[v][1] + temp[u][2] * COS_TABLE[v][2] +
+//	        		temp[u][3] * COS_TABLE[v][3] + temp[u][4] * COS_TABLE[v][4] + temp[u][5] * COS_TABLE[v][5] +
+//					temp[u][6] * COS_TABLE[v][6] + temp[u][7] * COS_TABLE[v][7];
 
-                for (int y = 0; y < 8; y++) {
-                    float cos_vy = COS_TABLE[v][y];
-
-                    sum += (float)input[y][x] * cos_ux * cos_vy;
-                }
-            }
-
-            output[v][u] = 0.25f * alpha[u] * alpha[v] * sum;
-        }
-    }
+	        output[v][u] = 0.25f * au * av * sum;
+	    }
+	}
 }
 
 void quantize_block(float input[8][8], int16_t output[8][8]) {

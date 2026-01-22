@@ -6,7 +6,18 @@ void process_image(const char* filename);
 int main(int argc, char* argv[]) {
 	// process_image("data/landscape.bmp");
 	// process_image("data/nature.bmp");
-	process_image("nature.bmp");
+	static float COS_TABLE[8][8];
+	cycle_t start, end;
+
+	START_CYCLE_COUNT(start);
+	process_image("cat.bmp");
+	STOP_CYCLE_COUNT(end, start);
+	PRINT_CYCLES("Cycle count for nature.bmp: ", end);
+
+	START_CYCLE_COUNT(start);
+	process_image("horse4.bmp");
+	STOP_CYCLE_COUNT(end, start);
+	PRINT_CYCLES("Cycle count for nature.bmp: ", end);
 }
 
 void process_image(const char* filename) {
