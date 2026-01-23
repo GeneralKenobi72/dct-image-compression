@@ -22,6 +22,18 @@ uint8_t quantization_matrix_zigzag[64] = {
     121, 112, 100, 120, 92, 101, 103, 99
 };
 
+
+float quantization_matrix_recip[64] = {
+	0.062500, 0.090909, 0.100000, 0.062500, 0.041667, 0.025000, 0.019608, 0.016393,
+	0.083333, 0.083333, 0.071429, 0.052632, 0.038462, 0.017241, 0.016667, 0.018182,
+	0.071429, 0.076923, 0.062500, 0.041667, 0.025000, 0.017544, 0.014493, 0.017857,
+	0.071429, 0.058824, 0.045455, 0.034483, 0.019608, 0.011494, 0.012500, 0.016129,
+	0.055556, 0.045455, 0.027027, 0.017857, 0.014706, 0.009174, 0.009709, 0.012987,
+	0.041667, 0.028571, 0.018182, 0.015625, 0.012346, 0.009615, 0.008850, 0.010870,
+	0.020408, 0.015625, 0.012821, 0.011494, 0.009709, 0.008264, 0.008333, 0.009901,
+	0.013889, 0.010870, 0.010526, 0.010204, 0.008929, 0.010000, 0.009709, 0.010101,
+};
+
 static float COS_TABLE[8][8] = {
 	{1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000},
 	{0.980785, 0.831470, 0.555570, 0.195090, -0.195090, -0.555570, -0.831470, -0.980785},
@@ -106,6 +118,7 @@ void get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, int widt
 }
 
 void center_greyscale(uint8_t* greyscale, int data_size, int8_t* centered_greyscale) {
+	#pragma SIMD_for
 	for(int i=0;i<data_size;i++) {
 		int pixel_val = greyscale[i];
 		centered_greyscale[i] = (int8_t)(pixel_val - 128);
@@ -160,12 +173,15 @@ void dct_on_block(int8_t input[8][8], float output[8][8]) {
 }
 
 void quantize_block(float input[8][8], int16_t output[8][8]) {
-	 for(int i=0;i<8;i++) {
-        for(int j=0;j<8;j++) {
-            float temp = (float)(input[i][j] / quantization_matrix[i*8+j]);
-            output[i][j] = (int16_t)(temp > 0 ? temp + 0.5 : temp - 0.5);
-        }
-    }
+	float* in_ptr = (float*)input;
+	int16_t *out_ptr = (int16_t*)output;
+
+	#pragma SIMD_for
+	for(int i=0;i<64;i++) {
+		float temp = in_ptr[i] * quantization_matrix_recip[i];
+		float rounded = temp + copysignf(0.5f, temp);
+		out_ptr[i] = (int16_t)rounded;
+	}
 }
 
 void zigzag_block(int16_t input[8][8], int16_t* output) {
@@ -264,7 +280,7 @@ void process_all_blocks(block_8x8 blocks[(MAX_WIDTH+7)/8][(MAX_HEIGHT+7)/8], int
             int coded_size = 0;
 
             process_block(&blocks[row][col], block_out, &prev_dc, &new_dc, &coded_size);
-
+#pragma SIMD_for
             for (int i = 0; i < coded_size; i++) {
                 compressed_stream[stream_pos++] = block_out[i];
             }

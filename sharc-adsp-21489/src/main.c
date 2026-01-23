@@ -17,11 +17,6 @@ int main(int argc, char* argv[]) {
 	START_CYCLE_COUNT(start);
 	process_image("cat2.bmp");
 	STOP_CYCLE_COUNT(end, start);
-	PRINT_CYCLES("Cycle count for cat2.bmp: ", end);
-
-	START_CYCLE_COUNT(start);
-	process_image("nature2.bmp");
-	STOP_CYCLE_COUNT(end, start);
 	PRINT_CYCLES("Cycle count for nature2.bmp: ", end);
 }
 
