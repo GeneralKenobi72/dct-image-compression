@@ -77,19 +77,11 @@ const uint8_t std_ac_lum_val[162] = {
     0xf9, 0xfa
 };
 int total_blk_loading = 0;
-block_8x8** get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, int width, int height) {
+void get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, int width, int height, block_8x8 blocks[(MAX_WIDTH+7)/8][(MAX_HEIGHT+7)/8]) {
 	cycle_t start, end;
 	START_CYCLE_COUNT(start);
 	*blocks_num_x = (width + 7) / 8;   // 78 columns
     *blocks_num_y = (height + 7) / 8;  // 78 rows
-	
-	int padded_width = ((*blocks_num_x) * 8);
-	int padded_height = ((*blocks_num_y) * 8);
-
-    block_8x8** blocks = (block_8x8**)malloc(*blocks_num_y * sizeof(block_8x8*));
-    for(int i = 0; i < *blocks_num_y; i++) {
-        blocks[i] = (block_8x8*)malloc(*blocks_num_x * sizeof(block_8x8));
-    }
 
     for (int row = 0; row < *blocks_num_y; row++) {
         for (int col = 0; col < *blocks_num_x; col++) {
@@ -111,18 +103,14 @@ block_8x8** get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, i
     }
     STOP_CYCLE_COUNT(end, start);
     total_blk_loading += end;
-    return blocks;
 }
 
-int8_t* center_greyscale(uint8_t* greyscale, int data_size) {
-	int8_t* centered_greyscale = (int8_t*)malloc(data_size);
-
+void center_greyscale(uint8_t* greyscale, int data_size, int8_t* centered_greyscale) {
 	for(int i=0;i<data_size;i++) {
 		int pixel_val = greyscale[i];
 		centered_greyscale[i] = (int8_t)(pixel_val - 128);
 	}
 
-	return centered_greyscale;
 }
 int total_dct = 0;
 void dct_on_block(int8_t input[8][8], float output[8][8]) {
@@ -205,7 +193,7 @@ void zigzag_block(int16_t input[8][8], int16_t* output) {
     }
 }
 
-int16_t* dc_ac_coding(int16_t* input, int16_t* prev_dc, int* coded_size) {
+void dc_ac_coding(int16_t* input, int16_t* prev_dc, int* coded_size, int16_t* output) {
     int16_t temp_output[256];
     int16_t current_dc = input[0];
     temp_output[0] = current_dc - *prev_dc;
@@ -227,12 +215,10 @@ int16_t* dc_ac_coding(int16_t* input, int16_t* prev_dc, int* coded_size) {
     temp_output[index] = -1; // EOB
     *coded_size = index + 1;
 
-    int16_t* output = (int16_t*)malloc(sizeof(int16_t) * (*coded_size));
     memcpy(output, temp_output, sizeof(int16_t) * (*coded_size));
-    return output;
 }
 
-void process_block(block_8x8* block, int16_t** output, int16_t* prev_dc, int16_t* new_dc, int* coded_size) {
+void process_block(block_8x8* block, int16_t* output, int16_t* prev_dc, int16_t* new_dc, int* coded_size) {
     float dct_out[8][8];
     dct_on_block(block->data, dct_out);
 
@@ -258,15 +244,11 @@ void process_block(block_8x8* block, int16_t** output, int16_t* prev_dc, int16_t
         }
     }
 
-    *output = dc_ac_coding(zigzag_out, prev_dc, coded_size);
+	dc_ac_coding(zigzag_out, prev_dc, coded_size, output);
 }
 
-int16_t* process_all_blocks(block_8x8** blocks, int blocks_num_x, int blocks_num_y, size_t* size, size_t* block_offsets) {
-
-	printf("blocks: %dx%d\n", blocks_num_x, blocks_num_y);
-	fflush(stdout);
+void process_all_blocks(block_8x8 blocks[(MAX_WIDTH+7)/8][(MAX_HEIGHT+7)/8], int blocks_num_x, int blocks_num_y, size_t* size, size_t* block_offsets, int16_t* compressed_stream) {
 	size_t num_blocks = (size_t)blocks_num_x * blocks_num_y;
-    int16_t* compressed_stream = malloc(num_blocks * 64 * sizeof(int16_t));
     uint32_t stream_pos = 0;
     int16_t prev_dc = 0;
     int16_t new_dc = 0;
@@ -278,10 +260,10 @@ int16_t* process_all_blocks(block_8x8** blocks, int blocks_num_x, int blocks_num
             block_idx = row * blocks_num_x + col;
             block_offsets[block_idx] = stream_pos;
 
-            int16_t* block_out = (int16_t*)malloc(64 * sizeof(int16_t));
+            int16_t block_out[64]={0};
             int coded_size = 0;
 
-            process_block(&blocks[row][col], &block_out, &prev_dc, &new_dc, &coded_size);
+            process_block(&blocks[row][col], block_out, &prev_dc, &new_dc, &coded_size);
 
             for (int i = 0; i < coded_size; i++) {
                 compressed_stream[stream_pos++] = block_out[i];
@@ -291,11 +273,10 @@ int16_t* process_all_blocks(block_8x8** blocks, int blocks_num_x, int blocks_num
     }
 
     *size = stream_pos;
-    printf("Total DCT cycles: %d\n", total_dct);
-    printf("Total Block loading cycles: %d\n", total_blk_loading);
+    PRINT_CYCLES("\nTotal dct cycles: ", total_dct);
+    PRINT_CYCLES("\nTotal block loading cycles: ", total_blk_loading);
     total_dct = 0;
     total_blk_loading = 0;
-    return compressed_stream;
 }
 
 void generate_huffman_table(const uint8_t *bits, const uint8_t *vals, huffman_code *table, int table_size) {

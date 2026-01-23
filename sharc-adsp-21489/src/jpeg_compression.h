@@ -8,6 +8,8 @@
 #include <string.h>
 #include <math.h>
 
+#define MAX_HEIGHT 180
+#define MAX_WIDTH 120
 #define M_PI 3.14159265358979323846
 
 typedef struct {
@@ -38,9 +40,9 @@ extern const uint8_t std_ac_lum_bits[16];
 /* AC Luminance: Values for each code (162 values total) */
 extern const uint8_t std_ac_lum_val[162];
 
-int8_t* center_greyscale(uint8_t* greyscale, int data_size);
+void center_greyscale(uint8_t* greyscale, int data_size, int8_t* centered_grayscale);
 
-block_8x8** get_blocks(int8_t* centered, int* blocks_num_x, int* blocks_num_y, int width, int height);
+void get_blocks(int8_t* centered, int* blocks_num_x, int* blocks_num_y, int width, int height, block_8x8 blocks[(MAX_WIDTH+7)/8][(MAX_HEIGHT+7)/8]);
 
 void dct_on_block(int8_t input[8][8], float output[8][8]);
 
@@ -48,11 +50,11 @@ void quantize_block(float input[8][8], int16_t output[8][8]);
 
 void zigzag_block(int16_t block[8][8], int16_t *output);
 
-int16_t* dc_ac_coding(int16_t* input, int16_t* prev_dc, int *coded_size);
+void dc_ac_coding(int16_t* input, int16_t* prev_dc, int *coded_size, int16_t* output);
 
-void process_block(block_8x8* block, int16_t** output, int16_t* prev_dc, int16_t* new_dc, int* coded_size);
+void process_block(block_8x8* block, int16_t* output, int16_t* prev_dc, int16_t* new_dc, int* coded_size);
 
-int16_t* process_all_blocks(block_8x8** blocks, int blocks_num_x, int blocks_num_y, size_t* size, size_t* blocks_offsets);
+void process_all_blocks(block_8x8 blocks[(MAX_WIDTH+7)/8][(MAX_HEIGHT+7)/8], int blocks_num_x, int blocks_num_y, size_t* size, size_t* blocks_offsets, int16_t* compressed_stream);
 
 void generate_huffman_table(const uint8_t *bits, const uint8_t *vals, huffman_code *table, int table_size);
 

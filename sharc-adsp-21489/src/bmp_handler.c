@@ -1,4 +1,6 @@
 #include "bmp_handler.h"
+#include <cycle_count.h>
+#include <cycles.h>
 
 void init_byte_stream(byte_stream *bs, FILE *f) {
     bs->f = f;
@@ -30,11 +32,15 @@ int get_next_byte(byte_stream *bs) {
     return (int)byte;
 }
 
-uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height) {
+void load_bmp_to_grayscale(const char* filename, int* width, int* height, uint8_t* grayscale) {
+
+	cycle_t start, end;
+	START_CYCLE_COUNT(start);
+
     FILE *fptr = fopen(filename, "rb");
     if(fptr == NULL) {
         printf("Error: Cannot open file %s\n", filename);
-        return NULL;
+        return;
     }
 
     byte_stream bs;
@@ -44,7 +50,11 @@ uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height) {
     uint8_t header[54];
     for(int i=0; i<54; i++) {
         int b = get_next_byte(&bs);
-        if(b == EOF) { printf("Error: EOF in header\n"); fclose(fptr); return NULL; }
+        if(b == EOF) {
+        	printf("Error: EOF in header\n");
+        	fclose(fptr);
+        	return;
+        }
         header[i] = (uint8_t)b;
     }
 
@@ -52,7 +62,7 @@ uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height) {
     if (header[0] != 0x42 || header[1] != 0x4D) {
         printf("Error: Not a BMP file\n");
         fclose(fptr);
-        return NULL;
+        return;
     }
 
     // Extract Offset (Bytes 10-13)
@@ -71,13 +81,6 @@ uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height) {
     }
 
     uint32_t total_pixels = w * h;
-    uint8_t* grayscale = (uint8_t*)malloc(total_pixels * sizeof(uint8_t));
-
-    if(grayscale == NULL) {
-        printf("Error: Heap Full! Increase Heap in system.svc to 100KB+.\n");
-        fclose(fptr);
-        return NULL;
-    }
 
     // Pixels reading
     uint32_t row_padding = (4 - ((w * 3) % 4)) % 4;
@@ -92,7 +95,7 @@ uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height) {
                 printf("Error: Unexpected EOF at x:%d y:%d\n", x, y);
                 free(grayscale);
                 fclose(fptr);
-                return NULL;
+                return;
             }
 
             int flipped_y = h - 1 - y;
@@ -110,6 +113,8 @@ uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height) {
     }
 
     fclose(fptr);
-    printf("Image loaded successfully: %dx%d\n", w, h);
-    return grayscale;
+    //printf("Image loaded successfully: %dx%d\n", w, h);
+
+    STOP_CYCLE_COUNT(end, start);
+    PRINT_CYCLES("\nUcitavanje fajla: ", end);
 }

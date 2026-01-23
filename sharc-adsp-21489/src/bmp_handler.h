@@ -49,6 +49,6 @@ void init_byte_stream(byte_stream *bs, FILE *f);
 int get_next_byte(byte_stream *bs);
 
 /* Returned data has to be freed */
-uint8_t* load_bmp_to_grayscale(const char* filename, int* width, int* height);
+void load_bmp_to_grayscale(const char* filename, int* width, int* height, uint8_t* grayscale);
 
 #endif
