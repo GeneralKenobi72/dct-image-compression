@@ -26,5 +26,13 @@ typedef short int16_t;
 #include <cycle_count.h>
 #include <cycles.h>
 #include <builtins.h>
+#include <sru.h>
+
+void process_image(const char* filename);
+void turn_led_on(int num);
+void turn_led_off(int num);
+void on_all_leds(void);
+void off_all_leds(void);
+void init_leds(void);
 
 #endif

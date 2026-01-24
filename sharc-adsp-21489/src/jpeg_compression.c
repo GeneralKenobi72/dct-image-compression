@@ -288,6 +288,8 @@ void process_all_blocks(block_8x8 blocks[(MAX_WIDTH+7)/8][(MAX_HEIGHT+7)/8], int
         }
     }
 
+    turn_led_on(6);
+
     *size = stream_pos;
     PRINT_CYCLES("\nTotal dct cycles: ", total_dct);
     PRINT_CYCLES("\nTotal block loading cycles: ", total_blk_loading);

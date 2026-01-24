@@ -85,6 +85,10 @@ void load_bmp_to_grayscale(const char* filename, int* width, int* height, uint8_
     // Pixels reading
     uint32_t row_padding = (4 - ((w * 3) % 4)) % 4;
 
+    turn_led_on(1);
+
+    int h4 = h/4;
+
     for(uint32_t y = 0; y < h; y++) {
         for(uint32_t x = 0; x < w; x++) {
             int b = get_next_byte(&bs);
@@ -110,7 +114,14 @@ void load_bmp_to_grayscale(const char* filename, int* width, int* height, uint8_
         for(uint32_t k = 0; k < row_padding; k++) {
             get_next_byte(&bs);
         }
+        if(expected_false(y == h4))
+        	turn_led_on(2);
+        else if(expected_false(y == 2*h4))
+            turn_led_on(3);
+        else if(expected_false(y == 3*h4))
+            turn_led_on(4);
     }
+    turn_led_on(5);
 
     fclose(fptr);
     //printf("Image loaded successfully: %dx%d\n", w, h);

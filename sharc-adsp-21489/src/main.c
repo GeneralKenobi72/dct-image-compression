@@ -7,17 +7,45 @@ int8_t centered_greyscale[MAX_HEIGHT*MAX_WIDTH];
 #pragma section("seg_sram")
 uint8_t greyscale[MAX_HEIGHT*MAX_WIDTH];
 
-void process_image(const char* filename);
-
 int main(int argc, char* argv[]) {
 	// process_image("data/landscape.bmp");
 	// process_image("data/nature.bmp");
+
 	cycle_t start, end;
+	init_leds();
+
+	START_CYCLE_COUNT(start);
+	process_image("horse4.bmp");
+	STOP_CYCLE_COUNT(end, start);
+	PRINT_CYCLES("Cycle count for horse4.bmp: ", end);
+
+	off_all_leds();
+
+	START_CYCLE_COUNT(start);
+	process_image("nature.bmp");
+	STOP_CYCLE_COUNT(end, start);
+	PRINT_CYCLES("Cycle count for nature.bmp: ", end);
+
+	off_all_leds();
+
+	START_CYCLE_COUNT(start);
+	process_image("cat.bmp");
+	STOP_CYCLE_COUNT(end, start);
+	PRINT_CYCLES("Cycle count for cat.bmp: ", end);
+
+	off_all_leds();
+
+	START_CYCLE_COUNT(start);
+	process_image("nature2.bmp");
+	STOP_CYCLE_COUNT(end, start);
+	PRINT_CYCLES("Cycle count for nature2.bmp: ", end);
+
+	off_all_leds();
 
 	START_CYCLE_COUNT(start);
 	process_image("cat2.bmp");
 	STOP_CYCLE_COUNT(end, start);
-	PRINT_CYCLES("Cycle count for nature2.bmp: ", end);
+	PRINT_CYCLES("Cycle count for cat2.bmp: ", end);
 }
 
 void process_image(const char* filename) {
@@ -41,6 +69,8 @@ void process_image(const char* filename) {
 
 	bitstream *encoded = huffman_encode_rle_pairs(compressed_stream, block_offsets, size);
 
+	turn_led_on(7);
+
 	char new_jpeg[100];
 	int i;
 	for(i=0;filename[i] != '\0';i++) {
@@ -57,5 +87,100 @@ void process_image(const char* filename) {
 
     write_jpeg(new_jpeg, width, height, encoded->data, encoded->byte_pos);
 
+    turn_led_on(8);
+
 	bitstream_destroy(encoded);
+}
+
+void init_leds(void) {
+	SRU2(HIGH, DPI_PBEN06_I);
+
+	SRU2(HIGH, DPI_PBEN13_I);
+
+	SRU2(HIGH, DPI_PBEN14_I);
+
+	off_all_leds();
+}
+
+void turn_led_on(int num) {
+	switch(num) {
+		case 1:
+			SRU2(HIGH, DPI_PB06_I);
+			break;
+		case 2:
+			SRU2(HIGH, DPI_PB13_I);
+			break;
+		case 3:
+			SRU2(HIGH, DPI_PB14_I);
+			break;
+		case 4:
+			SRU(LOW, DAI_PBEN03_I);
+			break;
+		case 5:
+			SRU(LOW, DAI_PBEN04_I);
+			break;
+		case 6:
+			SRU(LOW, DAI_PBEN15_I);
+			break;
+		case 7:
+			SRU(LOW, DAI_PBEN16_I);
+			break;
+		case 8:
+			SRU(LOW, DAI_PBEN17_I);
+			break;
+		default:
+			printf("LED number out of bounds");
+			break;
+	}
+}
+void turn_led_off(int num) {
+	switch(num) {
+		case 1:
+			SRU2(LOW, DPI_PB06_I);
+			break;
+		case 2:
+			SRU2(LOW, DPI_PB13_I);
+			break;
+		case 3:
+			SRU2(LOW, DPI_PB14_I);
+			break;
+		case 4:
+			SRU(HIGH, DAI_PBEN03_I);
+			break;
+		case 5:
+			SRU(HIGH, DAI_PBEN04_I);
+			break;
+		case 6:
+			SRU(HIGH, DAI_PBEN15_I);
+			break;
+		case 7:
+			SRU(HIGH, DAI_PBEN16_I);
+			break;
+		case 8:
+			SRU(HIGH, DAI_PBEN17_I);
+			break;
+		default:
+			printf("LED number out of bounds");
+			break;
+	}
+}
+void on_all_leds(void) {
+	SRU2(HIGH, DPI_PB06_I);
+	SRU2(HIGH, DPI_PB13_I);
+	SRU2(HIGH, DPI_PB14_I);
+	SRU(LOW, DAI_PBEN03_I);
+	SRU(LOW, DAI_PBEN04_I);
+	SRU(LOW, DAI_PBEN15_I);
+	SRU(LOW, DAI_PBEN16_I);
+	SRU(LOW, DAI_PBEN17_I);
+}
+void off_all_leds(void) {
+	SRU2(LOW, DPI_PB06_I);
+	SRU2(LOW, DPI_PB13_I);
+	SRU2(LOW, DPI_PB14_I);
+	SRU(HIGH, DAI_PBEN03_I);
+	SRU(HIGH, DAI_PBEN04_I);
+	SRU(HIGH, DAI_PBEN15_I);
+	SRU(HIGH, DAI_PBEN16_I);
+	SRU(HIGH, DAI_PBEN17_I);
 }
