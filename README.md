@@ -34,6 +34,10 @@ If you want to run the debug configuration, use:
 ```bash
 make debug
 ```
+and then run the program with:
+```
+./obj/dct-image-compression
+```
 ### SHARC ADSP-21489 Version
 1. Open **CrossCore Embedded Studio (CCES)**.
 2. Go to `File` -> `Import` -> `Existing Projects into Workspace`.
