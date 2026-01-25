@@ -36,8 +36,6 @@ void writer_close(jpeg_writer* jw) {
 }
 
 void write_jpeg(const char* filename, int16_t width, int16_t height, uint8_t* huffman_data, size_t huffman_size) {
-	cycle_t start, end;
-	START_CYCLE_COUNT(start);
     const uint8_t qt_array_zigzag[64] = {
         16, 11, 12, 14, 12, 10, 16, 14,
         13, 14, 18, 17, 16, 19, 24, 40,
@@ -156,7 +154,4 @@ void write_jpeg(const char* filename, int16_t width, int16_t height, uint8_t* hu
 	writer_putc(&jw, 0xD9);
 
 	writer_close(&jw);
-
-	STOP_CYCLE_COUNT(end, start);
-	PRINT_CYCLES("\nUpisivanje fajla: ", end);
 }

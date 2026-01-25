@@ -8,44 +8,21 @@ int8_t centered_greyscale[MAX_HEIGHT*MAX_WIDTH];
 uint8_t greyscale[MAX_HEIGHT*MAX_WIDTH];
 
 int main(int argc, char* argv[]) {
-	// process_image("data/landscape.bmp");
-	// process_image("data/nature.bmp");
-
-	cycle_t start, end;
 	init_leds();
 
-	START_CYCLE_COUNT(start);
 	process_image("horse4.bmp");
-	STOP_CYCLE_COUNT(end, start);
-	PRINT_CYCLES("Cycle count for horse4.bmp: ", end);
-
 	off_all_leds();
 
-	START_CYCLE_COUNT(start);
 	process_image("nature.bmp");
-	STOP_CYCLE_COUNT(end, start);
-	PRINT_CYCLES("Cycle count for nature.bmp: ", end);
-
 	off_all_leds();
 
-	START_CYCLE_COUNT(start);
 	process_image("cat.bmp");
-	STOP_CYCLE_COUNT(end, start);
-	PRINT_CYCLES("Cycle count for cat.bmp: ", end);
-
 	off_all_leds();
 
-	START_CYCLE_COUNT(start);
 	process_image("nature2.bmp");
-	STOP_CYCLE_COUNT(end, start);
-	PRINT_CYCLES("Cycle count for nature2.bmp: ", end);
-
 	off_all_leds();
 
-	START_CYCLE_COUNT(start);
 	process_image("cat2.bmp");
-	STOP_CYCLE_COUNT(end, start);
-	PRINT_CYCLES("Cycle count for cat2.bmp: ", end);
 }
 
 void process_image(const char* filename) {

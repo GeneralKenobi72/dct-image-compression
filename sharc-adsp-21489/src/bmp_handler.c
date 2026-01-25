@@ -33,10 +33,6 @@ int get_next_byte(byte_stream *bs) {
 }
 
 void load_bmp_to_grayscale(const char* filename, int* width, int* height, uint8_t* grayscale) {
-
-	cycle_t start, end;
-	START_CYCLE_COUNT(start);
-
     FILE *fptr = fopen(filename, "rb");
     if(fptr == NULL) {
         printf("Error: Cannot open file %s\n", filename);
@@ -82,7 +78,6 @@ void load_bmp_to_grayscale(const char* filename, int* width, int* height, uint8_
 
     uint32_t total_pixels = w * h;
 
-    // Pixels reading
     uint32_t row_padding = (4 - ((w * 3) % 4)) % 4;
 
     turn_led_on(1);
@@ -125,7 +120,4 @@ void load_bmp_to_grayscale(const char* filename, int* width, int* height, uint8_
 
     fclose(fptr);
     //printf("Image loaded successfully: %dx%d\n", w, h);
-
-    STOP_CYCLE_COUNT(end, start);
-    PRINT_CYCLES("\nUcitavanje fajla: ", end);
 }

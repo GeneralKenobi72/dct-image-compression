@@ -88,12 +88,10 @@ const uint8_t std_ac_lum_val[162] = {
     0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
     0xf9, 0xfa
 };
-int total_blk_loading = 0;
+
 void get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, int width, int height, block_8x8 blocks[(MAX_WIDTH+7)/8][(MAX_HEIGHT+7)/8]) {
-	cycle_t start, end;
-	START_CYCLE_COUNT(start);
-	*blocks_num_x = (width + 7) / 8;   // 78 columns
-    *blocks_num_y = (height + 7) / 8;  // 78 rows
+	*blocks_num_x = (width + 7) / 8;
+    *blocks_num_y = (height + 7) / 8;
 
     for (int row = 0; row < *blocks_num_y; row++) {
         for (int col = 0; col < *blocks_num_x; col++) {
@@ -113,8 +111,6 @@ void get_blocks(int8_t* centered, int *blocks_num_x, int *blocks_num_y, int widt
             }
         }
     }
-    STOP_CYCLE_COUNT(end, start);
-    total_blk_loading += end;
 }
 
 void center_greyscale(uint8_t* greyscale, int data_size, int8_t* centered_greyscale) {
@@ -127,10 +123,6 @@ void center_greyscale(uint8_t* greyscale, int data_size, int8_t* centered_greysc
 }
 int total_dct = 0;
 void dct_on_block(int8_t input[8][8], float output[8][8]) {
-
-	cycle_t start, end;
-	START_CYCLE_COUNT(start);
-
 	float temp[8][8];
 
 	for (int y = 0; y < 8; y++) {
@@ -141,10 +133,6 @@ void dct_on_block(int8_t input[8][8], float output[8][8]) {
 	        for (int x = 0; x < 8; x++) {
 	            sum += input[y][x] * COS_TABLE[u][x];
 	        }
-//	        sum += input[y][0] * COS_TABLE[u][0] + input[y][1] * COS_TABLE[u][1] + input[y][2] * COS_TABLE[u][2] +
-//	        		input[y][3] * COS_TABLE[u][3] + input[y][4] * COS_TABLE[u][4] + input[y][5] * COS_TABLE[u][5] +
-//					input[y][6] * COS_TABLE[u][6] + input[y][7] * COS_TABLE[u][7];
-
 	        temp[u][y] = sum;
 	    }
 	}
@@ -160,16 +148,9 @@ void dct_on_block(int8_t input[8][8], float output[8][8]) {
 	        for (int y = 0; y < 8; y++) {
 	            sum += temp[u][y] * COS_TABLE[v][y];
 	        }
-//	        sum += temp[u][0] * COS_TABLE[v][0] + temp[u][1] * COS_TABLE[v][1] + temp[u][2] * COS_TABLE[v][2] +
-//	        		temp[u][3] * COS_TABLE[v][3] + temp[u][4] * COS_TABLE[v][4] + temp[u][5] * COS_TABLE[v][5] +
-//					temp[u][6] * COS_TABLE[v][6] + temp[u][7] * COS_TABLE[v][7];
-
 	        output[v][u] = 0.25f * au * av * sum;
 	    }
 	}
-
-    STOP_CYCLE_COUNT(end, start);
-    total_dct += end;
 }
 
 void quantize_block(float input[8][8], int16_t output[8][8]) {
@@ -284,17 +265,12 @@ void process_all_blocks(block_8x8 blocks[(MAX_WIDTH+7)/8][(MAX_HEIGHT+7)/8], int
             for (int i = 0; i < coded_size; i++) {
                 compressed_stream[stream_pos++] = block_out[i];
             }
-            free(block_out);
         }
     }
 
     turn_led_on(6);
 
     *size = stream_pos;
-    PRINT_CYCLES("\nTotal dct cycles: ", total_dct);
-    PRINT_CYCLES("\nTotal block loading cycles: ", total_blk_loading);
-    total_dct = 0;
-    total_blk_loading = 0;
 }
 
 void generate_huffman_table(const uint8_t *bits, const uint8_t *vals, huffman_code *table, int table_size) {

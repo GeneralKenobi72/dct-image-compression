@@ -23,8 +23,6 @@ typedef short int16_t;
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
-#include <cycle_count.h>
-#include <cycles.h>
 #include <builtins.h>
 #include <sru.h>
 
