@@ -10,19 +10,8 @@ uint8_t greyscale[MAX_HEIGHT*MAX_WIDTH];
 int main(int argc, char* argv[]) {
 	init_leds();
 
-	process_image("horse4.bmp");
-	off_all_leds();
-
-	process_image("nature.bmp");
-	off_all_leds();
-
-	process_image("cat.bmp");
-	off_all_leds();
-
-	process_image("nature2.bmp");
-	off_all_leds();
-
 	process_image("cat2.bmp");
+	off_all_leds();
 }
 
 void process_image(const char* filename) {
